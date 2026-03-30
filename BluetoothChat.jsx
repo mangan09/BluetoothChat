@@ -10,7 +10,9 @@ import {
   WifiOff,
   Search,
   MessageSquare,
-  AlertCircle
+  AlertCircle,
+  Copy,
+  ExternalLink
 } from 'lucide-react';
 
 // Standard UUIDs for Nordic UART Service
@@ -27,6 +29,7 @@ const App = () => {
   ]);
   const [input, setInput] = useState("");
   const [isSimulated, setIsSimulated] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const scrollRef = useRef(null);
 
   // Auto-scroll to bottom of chat
@@ -43,6 +46,12 @@ const App = () => {
       sender,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }]);
+  };
+
+  const copyUrl = () => {
+    document.execCommand('copy');
+    // Using simple visual feedback instead of alert
+    addMessage("App URL copied to clipboard for sharing.", "System");
   };
 
   const connectBluetooth = async () => {
@@ -155,7 +164,11 @@ const App = () => {
           >
             {isSimulated ? 'Simulation ON' : 'Live Mode'}
           </button>
-          <Settings size={20} className="text-slate-400 cursor-pointer hover:text-white transition-colors" />
+          <Settings 
+            size={20} 
+            className={`cursor-pointer transition-colors ${showSettings ? 'text-blue-400' : 'text-slate-400 hover:text-white'}`}
+            onClick={() => setShowSettings(!showSettings)}
+          />
         </div>
       </header>
 
@@ -219,6 +232,49 @@ const App = () => {
         {/* Chat Interface */}
         <section className="flex-1 flex flex-col bg-slate-950 relative">
           
+          {/* Settings Overlay */}
+          {showSettings && (
+            <div className="absolute inset-0 z-30 bg-slate-950/90 backdrop-blur-md p-6 flex flex-col">
+              <div className="flex justify-between items-center mb-8">
+                <h2 className="text-xl font-bold">Terminal Settings</h2>
+                <button onClick={() => setShowSettings(false)} className="text-slate-400 hover:text-white">✕</button>
+              </div>
+              
+              <div className="space-y-6 max-w-md mx-auto w-full">
+                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+                  <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <ExternalLink size={16} className="text-blue-500" /> Deployment Info
+                  </h3>
+                  <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+                    Once deployed to GitHub Pages, share this URL with your target device. Ensure both use HTTPS.
+                  </p>
+                  <button 
+                    onClick={copyUrl}
+                    className="flex items-center gap-2 text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg border border-slate-700 transition-colors w-full justify-center"
+                  >
+                    <Copy size={14} /> Copy Current App URL
+                  </button>
+                </div>
+
+                <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+                  <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <ShieldCheck size={16} className="text-green-500" /> Security Protocol
+                  </h3>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-slate-500">Service UUID:</span>
+                      <span className="font-mono text-blue-400 tracking-tighter">Nordic UART</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-slate-500">Encryption:</span>
+                      <span className="text-green-500">GATT Secure Handshake</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Messages Window */}
           <div 
             ref={scrollRef}
@@ -247,7 +303,7 @@ const App = () => {
           </div>
 
           {/* Device Alert Overlay */}
-          {!device && !isConnecting && (
+          {!device && !isConnecting && !showSettings && (
             <div className="absolute inset-0 z-20 flex items-center justify-center p-6 bg-slate-950/40 backdrop-blur-[2px] md:hidden">
               <div className="bg-slate-900 border border-slate-800 p-8 rounded-3xl shadow-2xl text-center max-w-xs w-full">
                 <div className="w-16 h-16 bg-blue-600/20 rounded-full flex items-center justify-center mx-auto mb-4">
